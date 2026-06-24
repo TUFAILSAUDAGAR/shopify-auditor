@@ -1,0 +1,43 @@
+services:
+
+  # ─── Audit CLI (interactive) ──────────────────────────────────────────────
+  audit:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    stdin_open: true
+    tty: true
+    env_file:
+      - .env
+    environment:
+      AUDIT__DEBUG: "true"
+    volumes:
+      # Hot-reload source for development
+      - ./src:/app/src:ro
+      # Persist audit database and config across container restarts
+      - audit_config:/home/auditor/.config/shopify-auditor
+      - audit_data:/home/auditor/.local/share/shopify-auditor
+      # Mount service-account JSONs (never bake secrets into image)
+      - ./secrets:/secrets:ro
+    command: ["--help"]
+
+  # ─── Run a single audit pipeline ──────────────────────────────────────────
+  audit-run:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      target: runtime
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src:ro
+      - audit_config:/home/auditor/.config/shopify-auditor
+      - audit_data:/home/auditor/.local/share/shopify-auditor
+      - ./secrets:/secrets:ro
+      - ./reports:/app/reports
+    command: ["run", "--dry-run"]
+
+volumes:
+  audit_config:
+  audit_data:
